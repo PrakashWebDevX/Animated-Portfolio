@@ -360,7 +360,7 @@ export function LiquidWaterBackground() {
         texelSize: { value: simTexel },
         uVelocity: { value: null },
         uCurl: { value: null },
-        curl: { value: 26 },
+        curl: { value: 14 },
         dt: { value: 0.016 },
       },
     });
@@ -437,21 +437,21 @@ export function LiquidWaterBackground() {
       dye.swap();
     };
 
-    // Initial gentle electric-blue ripples on load
-    splat(0.32, 0.62, 160, 80, new THREE.Vector3(0.08, 0.28, 0.72), 0.0045);
-    splat(0.72, 0.42, -140, 110, new THREE.Vector3(0.06, 0.42, 0.68), 0.0045);
+    // Initial calm midnight-blue ripples on load
+    splat(0.32, 0.62, 90, 45, new THREE.Vector3(0.03, 0.08, 0.16), 0.004);
+    splat(0.72, 0.42, -80, 60, new THREE.Vector3(0.04, 0.11, 0.19), 0.004);
 
     const pointer = { x: 0.5, y: 0.5, prevX: 0.5, prevY: 0.5, moved: false };
     let lastScrollY = window.scrollY;
     let colorPhase = 0;
 
+    // Muted midnight blue (#102B50) to deep navy (#163D68) with subtle steel-blue tint
     const paletteColor = (phase: number, speedScale: number) => {
-      const cyanMix = 0.5 + 0.5 * Math.sin(phase);
-      return new THREE.Vector3(
-        (0.04 + 0.04 * cyanMix) * speedScale,
-        (0.22 + 0.34 * cyanMix) * speedScale,
-        (0.65 + 0.25 * (1 - cyanMix)) * speedScale
-      );
+      const mixVal = 0.5 + 0.5 * Math.sin(phase);
+      const r = THREE.MathUtils.lerp(0.0627, 0.0863, mixVal);
+      const g = THREE.MathUtils.lerp(0.1686, 0.2392, mixVal);
+      const b = THREE.MathUtils.lerp(0.3137, 0.4078, mixVal);
+      return new THREE.Vector3(r * speedScale, g * speedScale, b * speedScale);
     };
 
     const onMouseMove = (e: MouseEvent) => {
@@ -479,18 +479,18 @@ export function LiquidWaterBackground() {
     const onScroll = () => {
       const dy = window.scrollY - lastScrollY;
       lastScrollY = window.scrollY;
-      if (Math.abs(dy) < 2) return;
+      if (Math.abs(dy) < 3) return;
 
-      const clamped = Math.max(-180, Math.min(180, dy));
-      colorPhase += 0.25;
-      const sx = 0.2 + ((window.scrollY * 0.0013) % 0.6);
+      const clamped = Math.max(-140, Math.min(140, dy));
+      colorPhase += 0.2;
+      const sx = 0.22 + ((window.scrollY * 0.0011) % 0.56);
       splat(
         sx,
         clamped > 0 ? 0.18 : 0.82,
-        Math.sin(colorPhase) * 95,
-        clamped * 2.4,
-        paletteColor(colorPhase, 0.52),
-        0.0055
+        Math.sin(colorPhase) * 55,
+        clamped * 1.4,
+        paletteColor(colorPhase, 0.28),
+        0.0045
       );
     };
 
@@ -512,18 +512,18 @@ export function LiquidWaterBackground() {
 
       if (pointer.moved) {
         pointer.moved = false;
-        const dx = (pointer.x - pointer.prevX) * 5200;
-        const dy = (pointer.y - pointer.prevY) * 5200;
-        const speed = Math.min(1.6, Math.hypot(dx, dy) / 280);
+        const dx = (pointer.x - pointer.prevX) * 3200;
+        const dy = (pointer.y - pointer.prevY) * 3200;
+        const speed = Math.min(1.1, Math.hypot(dx, dy) / 260);
         if (speed > 0.02) {
-          colorPhase += 0.18;
+          colorPhase += 0.14;
           splat(
             pointer.x,
             pointer.y,
             dx,
             dy,
-            paletteColor(colorPhase, 0.45 + speed * 0.55),
-            0.0022 + speed * 0.0016
+            paletteColor(colorPhase, 0.22 + speed * 0.25),
+            0.0028 + speed * 0.0014
           );
         }
       }
@@ -562,7 +562,7 @@ export function LiquidWaterBackground() {
       advectionMat.uniforms.uVelocity.value = velocity.read.texture;
       advectionMat.uniforms.uSource.value = velocity.read.texture;
       advectionMat.uniforms.dt.value = dt;
-      advectionMat.uniforms.dissipation.value = 0.85;
+      advectionMat.uniforms.dissipation.value = 0.95;
       blit(velocity.write, advectionMat);
       velocity.swap();
 
@@ -570,7 +570,7 @@ export function LiquidWaterBackground() {
       advectionMat.uniforms.texelSize.value = dyeTexel;
       advectionMat.uniforms.uVelocity.value = velocity.read.texture;
       advectionMat.uniforms.uSource.value = dye.read.texture;
-      advectionMat.uniforms.dissipation.value = 1.15;
+      advectionMat.uniforms.dissipation.value = 1.25;
       blit(dye.write, advectionMat);
       dye.swap();
 
@@ -617,7 +617,7 @@ export function LiquidWaterBackground() {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_30%_30%,rgba(29,78,216,0.22),rgba(5,5,7,1)_70%)]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_30%_30%,rgba(16,43,80,0.28),rgba(5,6,8,1)_72%)]"
       />
     );
   }
@@ -626,7 +626,7 @@ export function LiquidWaterBackground() {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050507]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050608]"
     />
   );
 }
