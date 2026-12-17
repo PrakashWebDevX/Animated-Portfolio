@@ -186,35 +186,40 @@ const LIQUID_DISPLAY_FRAGMENT = /* glsl */ `
   uniform float uTime;
 
   void main() {
-    vec3 dye = texture2D(uDye, vUv).rgb;
     vec2 vel = texture2D(uVelocity, vUv).xy;
 
-    // Compute liquid surface normal from dye & velocity gradients for glossy water highlights
+    // Compute liquid surface normal from dye gradients for soft reflections & subtle refraction
     float dL = length(texture2D(uDye, vL).rgb);
     float dR = length(texture2D(uDye, vR).rgb);
     float dT = length(texture2D(uDye, vT).rgb);
     float dB = length(texture2D(uDye, vB).rgb);
 
-    vec3 normal = normalize(vec3((dL - dR) * 2.6, (dB - dT) * 2.6, 0.32));
-    vec3 lightDir = normalize(vec3(0.45, 0.65, 1.0));
+    vec3 normal = normalize(vec3((dL - dR) * 2.1, (dB - dT) * 2.1, 0.42));
+    vec2 refractedUv = clamp(vUv + normal.xy * 0.012, 0.001, 0.999);
+    vec3 dye = texture2D(uDye, refractedUv).rgb;
+
+    vec3 lightDir = normalize(vec3(0.4, 0.65, 1.0));
     vec3 viewDir = vec3(0.0, 0.0, 1.0);
     vec3 halfDir = normalize(lightDir + viewDir);
 
-    float spec = pow(max(dot(normal, halfDir), 0.0), 10.0);
-    float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.5);
+    float spec = pow(max(dot(normal, halfDir), 0.0), 36.0);
+    float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.8);
 
-    // Subtle ambient water shimmer in deep void
+    // Calm deep black (#050608) base with very subtle ambient water undulation
     float ambientWave =
-      sin(vUv.x * 6.0 + uTime * 0.35 + vel.x * 0.015) *
-      cos(vUv.y * 5.0 - uTime * 0.28 + vel.y * 0.015);
-    vec3 baseVoid = vec3(0.018, 0.02, 0.032) + vec3(0.008, 0.022, 0.055) * max(0.0, ambientWave);
+      sin(vUv.x * 5.0 + uTime * 0.25 + vel.x * 0.01) *
+      cos(vUv.y * 4.5 - uTime * 0.2 + vel.y * 0.01);
+    vec3 baseVoid = vec3(0.0196, 0.0235, 0.0314) + vec3(0.004, 0.01, 0.022) * max(0.0, ambientWave);
 
-    // Rich electric blue, royal blue & cyan liquid coloring
-    vec3 liquidColor = dye * 0.25;
-    vec3 specularHighlight = vec3(0.32, 0.82, 1.0) * spec * clamp(length(dye) * 1.4, 0.0, 1.0);
-    vec3 rimGlow = vec3(0.11, 0.38, 0.95) * fresnel * clamp(length(dye) * 1.1, 0.0, 0.7);
+    // Muted midnight blue (#102B50) & deep navy (#163D68) liquid body with controlled intensity
+    float dyeStrength = clamp(length(dye), 0.0, 1.0);
+    vec3 liquidColor = clamp(dye * 0.55, 0.0, 0.42);
 
-    vec3 finalColor = baseVoid + liquidColor + specularHighlight * 0.55 + rimGlow * 0.45;
+    // Subtle steel blue (#477CA8) rim & very low-intensity cool blue-white reflection
+    vec3 steelRim = vec3(0.2784, 0.4863, 0.6588) * fresnel * clamp(dyeStrength * 0.85, 0.0, 0.35) * 0.38;
+    vec3 softReflection = vec3(0.58, 0.74, 0.90) * spec * clamp(dyeStrength * 1.1, 0.0, 0.6) * 0.16;
+
+    vec3 finalColor = baseVoid + liquidColor + steelRim + softReflection;
     gl_FragColor = vec4(finalColor, 1.0);
   }
 `;
